@@ -259,7 +259,12 @@ submodule; on Windows, GLEW comes from vcpkg. Image decoding is
 **Run in Resolume through its REST API, and verified offline.** v1.0.11 was
 loaded into Arena 7.29 on macOS: all 22 presets are listed and recall exactly,
 and the generator's transparency was measured over an opaque layer (see
-[Transparency](#transparency)). In DaVinci Resolve Studio 21.1 on
+[Transparency](#transparency)). The Windows build was loaded into Arena 7.27.1
+on a VM with software rendering by plugin-bench's gate: both plugins register
+with the right name, id and category, every control the host reports matches
+the declared one (name, order, type, range, default), and the presets are
+written on first launch and recall exactly. That says nothing about a vendor
+graphics driver. In DaVinci Resolve Studio 21.1 on
 macOS, v1.0.9's OpenFX build renders as a Fusion tool and its generator plays
 there (v1.0.8's failed every frame on that page); no other page of Resolve has
 been tried. `tools/verify.sh` builds universal, checks each bundle with `lipo` and

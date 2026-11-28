@@ -283,15 +283,16 @@ needs `--set-string`, which was added to the probe for this plugin — without i
 every numeric setting is measuring an empty frame that renders perfectly and
 draws nothing.
 
-**Host verification is Allan's, not an agent's.** Driving the Resolume GUI from
-a session is unreliable. **Nothing in this repo has been loaded into Resolume or
-Resolve yet**, and three things are worth checking there first:
+**Host verification goes through REST, not the GUI.** Driving the Resolume GUI
+from a session is unreliable; Arena's REST API is not. From 1.0.11 the plugins
+have been loaded into Arena 7.29 on macOS (presets, transparency) and Arena
+7.27.1 on Windows (plugin-bench's gate). Resolve's Fusion page ran v1.0.9's
+OpenFX build. What REST settled, and what is still open:
 
-- **Whether Resolume honours `FF_TYPE_INTEGER` with a range.** It is the
-  documented path — `FF_GET_RANGE` is a real host opcode and the SDK stores what
-  `SetParamRange` is given — but no other plugin in this fleet uses it, so it is
-  structurally right and empirically unproven. If it comes out as a 0..1 slider,
-  the fix is `Controls.cpp` conversions and nothing else changes.
+- **Resolume honours `FF_TYPE_INTEGER` with a range.** Arena 7.29 reports
+  Columns and Rows as 1..64, Start Frame as 0..4095 and Frame Count as 0..4096,
+  not 0..1 (presets/arena-schema.json). Whether the inspector draws them as
+  typed spinners is a GUI question REST can't answer.
 - **Whether the file picker offers the right extensions**, and what it does with
   a path that no longer resolves.
 - **Whether "Sheet From: Input Clip" is usable in practice.** The host has

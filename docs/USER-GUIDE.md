@@ -16,11 +16,15 @@ as it goes.*
 > to within 2% at four aspect ratios; and no pixel of an interior cell carries any of its
 > neighbour's colour under either filter. All 39 parameters change the picture.
 >
-> **It has never been loaded into Resolume.** How the parameter groups land in the inspector,
-> whether Beat and Bar lock against a real transport, and how usable *Sheet From: Input Clip* is
-> once a real clip transform is in the way are all still open. Try it on a spare layer first.
+> **From v1.0.11 it's been loaded into Resolume:** Arena 7.29 on macOS, where all 22 presets
+> recall exactly and the transparency was measured, and Arena 7.27.1 on Windows with software
+> rendering, where both plugins register and every control matches. Still open: how the parameter
+> groups land in the inspector, whether Beat and Bar lock against a real transport, and how usable
+> *Sheet From: Input Clip* is once a real clip transform is in the way. Try it on a spare layer
+> first.
 >
-> This is **v1.0.10**, which keeps a preset selected when the host restates its own values.
+> This is **v1.0.11**, which hands Resolume straight colour from the generator, reads the input
+> clip as a sheet without dimming it twice, and puts the presets in Resolume's own menu.
 > v1.0.9's OpenFX build was the first to render on DaVinci Resolve's Fusion page, with Free
 > playback running at the composition's frame rate and the generator moving; v1.0.8's failed every
 > frame there. Only the Fusion page has been tried, not Resolve's Edit or Color page, Vegas, Nuke
