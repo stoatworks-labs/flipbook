@@ -122,6 +122,11 @@ uniform vec2 Inset;
 // top. The one place that difference lives.
 uniform float SheetFlipV;
 
+// 1 when the sheet is the incoming clip, which Resolume hands an effect
+// PREMULTIPLIED; 0 for a decoded file, which is straight. The one place the
+// two are told apart, so everything after the fetch can stay straight alpha.
+uniform float SheetPremultiplied;
+
 uniform int KeyMode;        // 0 alpha, 1 luma, 2 colour, 3 none
 uniform vec3 KeyColour;
 uniform float KeyTolerance;
@@ -145,6 +150,13 @@ void main()
 	// this function. Keying a premultiplied pixel compares the operator's
 	// swatch against rgb * a and matches nothing on any sheet with soft edges.
 	vec4 texel = texture( Sheet, uv );
+
+	// The incoming clip is premultiplied, so take the alpha back out before
+	// the key looks at it: otherwise Colour and Luma compare the swatch with
+	// rgb * a and miss every soft edge, and the last line multiplies by the
+	// alpha a second time, which dims and thins anything partly transparent.
+	if( SheetPremultiplied > 0.5 && texel.a > 0.0 )
+		texel.rgb = min( texel.rgb / texel.a, vec3( 1.0 ) );
 
 	float alpha = texel.a;
 
@@ -180,6 +192,31 @@ void main()
 	// Premultiply, once, here. Everything above this line is straight alpha and
 	// everything below the plugin is premultiplied.
 	fragColor = vec4( texel.rgb * Tint * alpha, alpha );
+}
+)";
+
+//---------------------------------------------------------------------------
+// Resolve pass: the source only
+//---------------------------------------------------------------------------
+//
+// Resolume reads a SOURCE's output as straight alpha (an effect's as
+// premultiplied), and both passes above composite premultiplied, which is the
+// only way to blend one sprite over another. So the source draws them into a
+// texture of its own and this pass hands the host the same picture with the
+// alpha divided out. Drawn with blending off over the host's framebuffer, with
+// the background pass's vertex shader.
+const char* const kResolveFragmentShader = R"(#version 410 core
+
+in vec2 vUV;
+
+uniform sampler2D Composite;
+
+out vec4 fragColor;
+
+void main()
+{
+	vec4 c = texture( Composite, vUV );
+	fragColor = c.a > 0.0 ? vec4( min( c.rgb / c.a, vec3( 1.0 ) ), c.a ) : vec4( 0.0 );
 }
 )";
 

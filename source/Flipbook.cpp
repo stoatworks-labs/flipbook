@@ -1,4 +1,5 @@
 #include "Flipbook.h"
+#include "ArenaPresets.h"
 
 #include <string>
 #include <chrono>
@@ -39,6 +40,11 @@ FlipbookPlugin::FlipbookPlugin( bool overInput_ ) :
 	overInput( overInput_ )
 {
 	diag::init();
+
+	// Resolume's own preset menu. From the constructor, because Resolume reads
+	// its Presets folder while it scans plugins, before any InitGL, and the
+	// presets should be there on the first launch.
+	stoatworks::arena_presets::installBundled( &diag::info );
 
 	// A source takes no input; an effect takes exactly one. Getting this wrong
 	// is not a compile error -- Resolume simply files the plugin under the
@@ -209,7 +215,13 @@ FlipbookPlugin::FlipbookPlugin( bool overInput_ ) :
 	SetParamInfof( PT_TINT_R, "Tint", FF_TYPE_RED );
 	SetParamInfof( PT_TINT_G, "Tint_Green", FF_TYPE_GREEN );
 	SetParamInfof( PT_TINT_B, "Tint_Blue", FF_TYPE_BLUE );
-	SetParamInfof( PT_OPACITY, "Opacity", FF_TYPE_STANDARD );
+	// "Sprite Opacity" on the effect, "Opacity" on the source. Arena puts an
+	// Opacity of its own on every effect, and a plugin control with the same
+	// name disappears behind it: it was missing from the effect's REST
+	// parameters in Arena 7.29, so no preset or saved composition could hold
+	// it. The source has no such control to collide with, and keeps the name
+	// so its saved compositions keep the value.
+	SetParamInfof( PT_OPACITY, overInput ? "Sprite Opacity" : "Opacity", FF_TYPE_STANDARD );
 
 	SetParamInfof( PT_BACK_R, "Background", FF_TYPE_RED );
 	SetParamInfof( PT_BACK_G, "Background_Green", FF_TYPE_GREEN );
@@ -806,6 +818,13 @@ FFResult FlipbookPlugin::InitGL( const FFGLViewportStruct* vp )
 		return FF_FAIL;
 	}
 
+	if( !overInput && !resolveShader.Compile( kBackgroundVertexShader, kResolveFragmentShader ) )
+	{
+		diag::error( "resolve shader would not compile" );
+		DeInitGL();
+		return FF_FAIL;
+	}
+
 	// Core profile will not draw without one bound, even for an attributeless
 	// draw that reads nothing from it.
 	glGenVertexArrays( 1, &emptyVAO );
@@ -817,6 +836,54 @@ FFResult FlipbookPlugin::InitGL( const FFGLViewportStruct* vp )
 	glReady      = true;
 	contentDirty = true;
 	return CFFGLPlugin::InitGL( vp );
+}
+
+bool FlipbookPlugin::EnsureComposite( int width, int height )
+{
+	if( compositeFBO != 0 && compositeWidth == width && compositeHeight == height )
+		return true;
+
+	// Both bindings are the host's, and both are put back: the texture one
+	// because the effect's clip may be bound, the framebuffer because it is
+	// where this frame is going.
+	GLint boundTexture = 0;
+	GLint boundFBO     = 0;
+	glGetIntegerv( GL_TEXTURE_BINDING_2D, &boundTexture );
+	glGetIntegerv( GL_FRAMEBUFFER_BINDING, &boundFBO );
+
+	if( compositeTexture == 0 )
+		glGenTextures( 1, &compositeTexture );
+	glBindTexture( GL_TEXTURE_2D, compositeTexture );
+	glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA16F, width, height, 0, GL_RGBA, GL_HALF_FLOAT, nullptr );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
+	glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
+
+	if( compositeFBO == 0 )
+		glGenFramebuffers( 1, &compositeFBO );
+	glBindFramebuffer( GL_FRAMEBUFFER, compositeFBO );
+	glFramebufferTexture2D( GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, compositeTexture, 0 );
+	const bool complete = glCheckFramebufferStatus( GL_FRAMEBUFFER ) == GL_FRAMEBUFFER_COMPLETE;
+
+	glBindFramebuffer( GL_FRAMEBUFFER, static_cast< GLuint >( boundFBO ) );
+	glBindTexture( GL_TEXTURE_2D, static_cast< GLuint >( boundTexture ) );
+
+	if( !complete )
+	{
+		// Draw premultiplied straight into the host's buffer, as 1.0.x did,
+		// rather than nothing.
+		diag::error( "composite framebuffer incomplete; the source falls back to premultiplied output" );
+		glDeleteFramebuffers( 1, &compositeFBO );
+		glDeleteTextures( 1, &compositeTexture );
+		compositeFBO = compositeTexture = 0;
+		compositeWidth = compositeHeight = 0;
+		return false;
+	}
+
+	compositeWidth  = width;
+	compositeHeight = height;
+	return true;
 }
 
 void FlipbookPlugin::Render( int width, int height, const ActiveSheet& input, float maxU, float maxV )
@@ -865,6 +932,7 @@ void FlipbookPlugin::Render( int width, int height, const ActiveSheet& input, fl
 		active.rows    = std::clamp( static_cast< int >( std::lround( params[ PT_ROWS ] ) ), 1, kMaxGrid );
 		active.cells   = active.columns * active.rows;
 		active.flipV   = true;
+		active.premultiplied = true;
 	}
 	else if( sheet.Valid() && sheetTexture != 0 )
 	{
@@ -878,6 +946,22 @@ void FlipbookPlugin::Render( int width, int height, const ActiveSheet& input, fl
 	}
 
 	lastSheet = active;
+
+	//-----------------------------------------------------------------------
+	// The source composites off-screen and resolves at the end: see
+	// kResolveFragmentShader. The background pass below writes every pixel
+	// with blending off, so the target needs no clear.
+	//-----------------------------------------------------------------------
+	GLint hostFBO         = 0;
+	GLint hostViewport[4] = { 0, 0, width, height };
+	const bool resolve    = StraightOutput() && EnsureComposite( width, height );
+	if( resolve )
+	{
+		glGetIntegerv( GL_FRAMEBUFFER_BINDING, &hostFBO );
+		glGetIntegerv( GL_VIEWPORT, hostViewport );
+		glBindFramebuffer( GL_FRAMEBUFFER, compositeFBO );
+		glViewport( 0, 0, width, height );
+	}
 
 	//-----------------------------------------------------------------------
 	// Background pass. Always drawn, even with no sheet: it is what makes
@@ -957,6 +1041,7 @@ void FlipbookPlugin::Render( int width, int height, const ActiveSheet& input, fl
 		spriteShader.Set( "Inset", 0.5f / static_cast< float >( active.width ),
 		                  0.5f / static_cast< float >( active.height ) );
 		spriteShader.Set( "SheetFlipV", active.flipV ? 1.0f : 0.0f );
+		spriteShader.Set( "SheetPremultiplied", active.premultiplied && alphaFix ? 1.0f : 0.0f );
 		spriteShader.Set( "Rotation", layout.rotation );
 
 		spriteShader.Set( "KeyMode", Option( params[ PT_KEY ], static_cast< int >( KeyMode::Count ) ) );
@@ -980,6 +1065,23 @@ void FlipbookPlugin::Render( int width, int height, const ActiveSheet& input, fl
 		glBlendFunc( GL_ONE, GL_ONE_MINUS_SRC_ALPHA );
 
 		glDrawArraysInstanced( GL_TRIANGLE_STRIP, 0, 4, drawn );
+	}
+
+	//-----------------------------------------------------------------------
+	// Resolve: the composite into the host's framebuffer, straight alpha.
+	//-----------------------------------------------------------------------
+	if( resolve )
+	{
+		glBindFramebuffer( GL_FRAMEBUFFER, static_cast< GLuint >( hostFBO ) );
+		glViewport( hostViewport[ 0 ], hostViewport[ 1 ], hostViewport[ 2 ], hostViewport[ 3 ] );
+		glDisable( GL_BLEND );
+
+		glUseProgram( resolveShader.GetGLID() );
+		glActiveTexture( GL_TEXTURE0 );
+		glBindTexture( GL_TEXTURE_2D, compositeTexture );
+		glBindSampler( 0, 0 );
+		resolveShader.Set( "Composite", 0 );
+		glDrawArrays( GL_TRIANGLE_STRIP, 0, 4 );
 	}
 
 	//-----------------------------------------------------------------------
@@ -1038,6 +1140,19 @@ FFResult FlipbookPlugin::DeInitGL()
 {
 	backgroundShader.FreeGLResources();
 	spriteShader.FreeGLResources();
+	resolveShader.FreeGLResources();
+
+	if( compositeFBO != 0 )
+	{
+		glDeleteFramebuffers( 1, &compositeFBO );
+		compositeFBO = 0;
+	}
+	if( compositeTexture != 0 )
+	{
+		glDeleteTextures( 1, &compositeTexture );
+		compositeTexture = 0;
+	}
+	compositeWidth = compositeHeight = 0;
 
 	if( sheetTexture != 0 )
 	{

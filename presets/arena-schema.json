@@ -1,0 +1,722 @@
+{
+  "SW Flipbook": {
+    "uid": "FB01",
+    "kind": "source",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Sheet",
+        "type": "unsupported",
+        "valuetype": "ParamFile"
+      },
+      {
+        "name": "Sheet From",
+        "type": "choice",
+        "options": [
+          "File",
+          "Input Clip"
+        ],
+        "default": "File",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Columns",
+        "type": "range",
+        "min": 1.0,
+        "max": 64.0,
+        "default": 5.0
+      },
+      {
+        "name": "Rows",
+        "type": "range",
+        "min": 1.0,
+        "max": 64.0,
+        "default": 5.0
+      },
+      {
+        "name": "Start Frame",
+        "type": "range",
+        "min": 0.0,
+        "max": 4095.0,
+        "default": 0.0
+      },
+      {
+        "name": "Frame Count",
+        "type": "range",
+        "min": 0.0,
+        "max": 4096.0,
+        "default": 0.0
+      },
+      {
+        "name": "Sampling",
+        "type": "choice",
+        "options": [
+          "Smooth",
+          "Pixel"
+        ],
+        "default": "Smooth",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Sync",
+        "type": "choice",
+        "options": [
+          "Free",
+          "Beat",
+          "Bar",
+          "Manual"
+        ],
+        "default": "Free",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Rate",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6639999747276306
+      },
+      {
+        "name": "Mode",
+        "type": "choice",
+        "options": [
+          "Loop",
+          "Ping-Pong",
+          "Once"
+        ],
+        "default": "Loop",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Phase",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Fit",
+        "type": "choice",
+        "options": [
+          "Native",
+          "Fill Frame",
+          "Stretch"
+        ],
+        "default": "Native",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Position X",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Position Y",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Scale",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Rotation",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Flip H",
+        "type": "bool",
+        "default": false
+      },
+      {
+        "name": "Flip V",
+        "type": "bool",
+        "default": false
+      },
+      {
+        "name": "Copies",
+        "type": "range",
+        "min": 1.0,
+        "max": 64.0,
+        "default": 1.0
+      },
+      {
+        "name": "Arrange",
+        "type": "choice",
+        "options": [
+          "Grid",
+          "Ring",
+          "Scatter"
+        ],
+        "default": "Grid",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Spread",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6000000238418579
+      },
+      {
+        "name": "Stagger",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Seed",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Key",
+        "type": "choice",
+        "options": [
+          "Alpha",
+          "Luma",
+          "Colour",
+          "None"
+        ],
+        "default": "Alpha",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Key Colour",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Key Colour_Green",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Key Colour_Blue",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Tolerance",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Softness",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Tint",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Tint_Green",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Tint_Blue",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Opacity",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Background",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Background_Green",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Background_Blue",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Background Alpha",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Mix",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Preset",
+        "type": "choice",
+        "options": [
+          "Custom",
+          "As Exported",
+          "Full Frame",
+          "One Shot",
+          "Swarm",
+          "Carousel",
+          "Pixel Nine",
+          "Ghost"
+        ],
+        "default": "Custom",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0
+        ],
+        "default_value": 0.0
+      }
+    ]
+  },
+  "SW Flipbook Over": {
+    "uid": "FB02",
+    "kind": "effect",
+    "harvested_from": "Arena 7.29.0",
+    "params": [
+      {
+        "name": "Opacity",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0,
+        "drywet": true
+      },
+      {
+        "name": "Sheet",
+        "type": "unsupported",
+        "valuetype": "ParamFile"
+      },
+      {
+        "name": "Sheet From",
+        "type": "choice",
+        "options": [
+          "File",
+          "Input Clip"
+        ],
+        "default": "File",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Columns",
+        "type": "range",
+        "min": 1.0,
+        "max": 64.0,
+        "default": 5.0
+      },
+      {
+        "name": "Rows",
+        "type": "range",
+        "min": 1.0,
+        "max": 64.0,
+        "default": 5.0
+      },
+      {
+        "name": "Start Frame",
+        "type": "range",
+        "min": 0.0,
+        "max": 4095.0,
+        "default": 0.0
+      },
+      {
+        "name": "Frame Count",
+        "type": "range",
+        "min": 0.0,
+        "max": 4096.0,
+        "default": 0.0
+      },
+      {
+        "name": "Sampling",
+        "type": "choice",
+        "options": [
+          "Smooth",
+          "Pixel"
+        ],
+        "default": "Smooth",
+        "values": [
+          0.0,
+          1.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Sync",
+        "type": "choice",
+        "options": [
+          "Free",
+          "Beat",
+          "Bar",
+          "Manual"
+        ],
+        "default": "Free",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Rate",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6639999747276306
+      },
+      {
+        "name": "Mode",
+        "type": "choice",
+        "options": [
+          "Loop",
+          "Ping-Pong",
+          "Once"
+        ],
+        "default": "Loop",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Phase",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Fit",
+        "type": "choice",
+        "options": [
+          "Native",
+          "Fill Frame",
+          "Stretch"
+        ],
+        "default": "Native",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Position X",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Position Y",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Scale",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Rotation",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.5
+      },
+      {
+        "name": "Flip H",
+        "type": "bool",
+        "default": false
+      },
+      {
+        "name": "Flip V",
+        "type": "bool",
+        "default": false
+      },
+      {
+        "name": "Copies",
+        "type": "range",
+        "min": 1.0,
+        "max": 64.0,
+        "default": 1.0
+      },
+      {
+        "name": "Arrange",
+        "type": "choice",
+        "options": [
+          "Grid",
+          "Ring",
+          "Scatter"
+        ],
+        "default": "Grid",
+        "values": [
+          0.0,
+          1.0,
+          2.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Spread",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.6000000238418579
+      },
+      {
+        "name": "Stagger",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Seed",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Key",
+        "type": "choice",
+        "options": [
+          "Alpha",
+          "Luma",
+          "Colour",
+          "None"
+        ],
+        "default": "Alpha",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0
+        ],
+        "default_value": 0.0
+      },
+      {
+        "name": "Key Colour",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Key Colour_Green",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Key Colour_Blue",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Tolerance",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Softness",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Tint",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Tint_Green",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Tint_Blue",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Sprite Opacity",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Background",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Background_Green",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Background_Blue",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Background Alpha",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 0.0
+      },
+      {
+        "name": "Mix",
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "default": 1.0
+      },
+      {
+        "name": "Preset",
+        "type": "choice",
+        "options": [
+          "Custom",
+          "As Exported",
+          "Full Frame",
+          "One Shot",
+          "Swarm",
+          "Carousel",
+          "Pixel Nine",
+          "Ghost"
+        ],
+        "default": "Custom",
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0
+        ],
+        "default_value": 0.0
+      }
+    ]
+  }
+}

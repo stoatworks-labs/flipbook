@@ -7,7 +7,7 @@ person and dated by when each thing was learned — that date is usually the use
 Cross-cutting notes that are not specific to this repo live in
 [fleet-notes](https://github.com/stoatworks-labs/fleet-notes).
 
-*flipbook — sprite sheet player: two FFGL plugins + OpenFX; PUBLIC MIT v0.1.0 RELEASED with video, live web demo and Instagram post; verified offline only, never loaded into Resolume or Resolve*
+*flipbook — sprite sheet player: two FFGL plugins + OpenFX; PUBLIC MIT v0.1.0 RELEASED with video, live web demo and Instagram post; first loaded into Resolume 2026-11-28 (v1.0.11, Arena 7.29 through REST); its OpenFX build ran on Resolve's Fusion page from v1.0.9*
 
 **flipbook** (started 2026-08-04) — a page of stills, cut into a grid and played
 as an animation. `~/Projects/flipbook`, **PUBLIC MIT**, repo
@@ -103,3 +103,26 @@ is the argument for building one:
 are on the CUT timeline** and carry the first segment's length as an offset —
 getting that wrong put "the same chase, on a ring" over a grid, and nothing
 catches it.
+
+## 2026-11-28: v1.0.11, first time in Resolume
+
+*Learned 2026-11-28, in the fleet pass that put every plugin's presets in Resolume's own menu*
+
+- **Loaded in Arena 7.29** on the Mac through REST: the first time either FFGL
+  plugin has run in Resolume. All 22 presets listed and recalled exactly.
+- **The generator's partial transparency was squared.** Arena reads a source's
+  output as straight alpha. v1.0.10 measured in Arena: a 50% white background
+  read 64 over black, a 25% one 16. v1.0.11 reads 128 and 64. The source now
+  composites into its own RGBA16F target and resolves with the alpha divided
+  out. Measured over an opaque black layer, because Arena's monitor snapshot
+  ignores the composition's alpha.
+- **Sheet From: Input Clip read premultiplied pixels as straight**, so the clip
+  was dimmed twice and the Colour key missed a half-alpha colour by 0.51.
+  Unpremultiplied at the fetch now. `fbtest --alpha` checks both;
+  `--alpha-negative` fails 5 of 6 with the fix off.
+- **Opacity on the effect was hidden behind Arena's** and is Sprite Opacity
+  now; the source keeps Opacity. Same collision as Idler's Mask (Saver Opacity)
+  and Scopes (Scope Opacity).
+- **Arena presets:** the seven, plus Silhouette, Green Screen, Wallpaper and
+  Pixel Field, tried live in Arena on the demo's example sheet (and on that
+  sheet composited over two chroma greens for Green Screen) before they went in.

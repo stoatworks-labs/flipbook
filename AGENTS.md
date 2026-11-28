@@ -114,6 +114,40 @@ operator's swatch against `rgb * a`, which matches nothing on any sheet with
 soft edges. Keying is a question about the picture, so it is asked before the
 picture is multiplied by anything.
 
+**The two ends of that pipeline are the host's, and they're not the same.**
+Measured in Arena 7.29: Resolume hands an effect its input **premultiplied**,
+reads an effect's output premultiplied, and reads a **source's** output as
+**straight**. So:
+
+- **Sheet From: Input Clip** is premultiplied at the fetch.
+  `ActiveSheet::premultiplied` says so and the sprite shader divides it out
+  (`SheetPremultiplied`) before the key; a decoded file is straight and is left
+  alone. Up to 1.0.10 the clip was read as straight, so its soft parts were
+  multiplied by alpha twice and Colour/Luma compared the swatch with `rgb * a`.
+- **The source resolves.** Both passes composite premultiplied, which is the
+  only way to blend one sprite over another, so the source draws them into its
+  own RGBA16F target (`EnsureComposite`) and `kResolveFragmentShader` writes it
+  to the host's framebuffer with the alpha divided out, blending off. Up to
+  1.0.10 it wrote premultiplied straight into the host's buffer: Background
+  Alpha 50% over black read 64 in Arena, not 128. Half float because the
+  division amplifies 8-bit rounding in faint edges. If the target can't be made
+  complete the source falls back to the old premultiplied path and says so in
+  the log rather than drawing nothing.
+- `fbtest --alpha` checks both on the real draw path, raw bytes;
+  `--alpha-negative` (`SetAlphaFixForTest(false)`) must fail. Every other check
+  reads `readBytes`, which multiplies a straight frame back to premultiplied
+  so none of them had to learn two formats.
+- Measure it in Arena over an **opaque layer**: Arena's
+  `/composition/monitors/1/snapshot.jpg` ignores the composition's alpha.
+
+**Arena puts an Opacity of its own on every effect, and hides the plugin's.**
+Every FFGL effect is wrapped in Arena's dry/wet, named Opacity; a plugin
+control with the same name doesn't appear in the effect's REST parameters, and
+presets and saved compositions can't hold it. So on Flipbook Over the sprites'
+opacity is **Sprite Opacity**; the source has nothing to collide with and keeps
+**Opacity**, so its saved compositions keep their value. Same id, `PT_OPACITY`,
+on both.
+
 **Option parameters do NOT hold 0..1.** They hold the element value the operator
 chose — 0, 1, 2… — so they are read through `Option()`, which rounds and clamps.
 A stale composition naming an element that no longer exists is why it clamps.
@@ -335,6 +369,29 @@ take a working 5×5 explosion and declare it an 8×8, which is not a look, it is
 breakage. It also leaves alone Position, Seed, Mix and Sync; Sync in particular
 cannot be in the table, because the FFGL build offers beat modes the OFX build
 has no clock for and an index would mean different things in different hosts.
+
+## Arena presets
+
+Resolume's own preset menu is filled from `presets/arena.json`, which
+`tools/arena_presets_table.py` writes from `source/Presets.h`, so the menu and
+the Preset control can't disagree: each factory row becomes an Arena preset
+that also sets Preset to the row's name. `presets/arena-extra.json` adds the
+Arena-only looks under `"both"`; `"base"` starts an extra from a factory row so
+it only lists what it changes. `arena_presets.py build` (stoatworks-backend
+`resolume-presets/`) turns the JSON into the XML under `presets/arena/`, and
+CMake compiles that in (`arena_presets_embed`, ledger keyed by FB01).
+`installBundled` runs in the constructor: Resolume reads its preset folders
+while it scans plugins, before any InitGL.
+
+- **`keep` is everything Presets.h doesn't set**, because the kit writes every
+  unmentioned control at its default: Sheet From, Columns, Rows, Start Frame,
+  Frame Count, Sync, Phase, Position, the flips, Seed and Mix, plus Arena's
+  Opacity on the effect. The sheet file and Reset aren't named: the kit only
+  harvests and writes number and choice controls.
+- `order_for` maps the table's Opacity to Sprite Opacity for the effect.
+- `tools/verify.sh` runs the table's `--check` and the XML build's `--check`.
+- All 22 listed and recalled exactly in Arena 7.29, with the
+  `hostIsRestatingItself` guard in place.
 
 ## Notes
 

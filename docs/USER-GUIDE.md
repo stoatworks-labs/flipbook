@@ -137,6 +137,36 @@ travelling through them. **It's the control worth finding first.**
 | **Colour** | Removes what matches the key colour itself — a pixel-art sheet's one flat backdrop. |
 | **None** | The whole cell, opaque. |
 
+**Opacity** fades the sprites. On **Flipbook Over** it's called **Sprite Opacity**, because Arena
+puts an Opacity of its own on every effect, which fades the whole effect against the clip, and a
+plugin control with the same name can't be reached past it. The generator keeps the name Opacity.
+
+---
+
+## Presets in Resolume's own menu
+
+From v1.0.11 the presets are also in **Resolume's own preset menu**, the dropdown at the top of the
+panel, on both plugins. There's nothing to install: the first time Arena or Avenue loads Flipbook,
+it writes them into `Documents/Resolume Arena/Presets/Sources/SW Flipbook/` and
+`Presets/Video Effects/SW Flipbook Over/`, before Resolume reads those folders.
+
+| Preset | What it is |
+|---|---|
+| As Exported, Full Frame, One Shot, Swarm, Carousel, Pixel Nine, Ghost | The Preset control's seven |
+| Silhouette | The sprites in solid black, soft edges and all, for a bright layer underneath |
+| Green Screen | A colour key on a chroma-green backdrop; a soft glow rendered over green keeps a green fringe, because there's no spill suppression |
+| Wallpaper | Thirty copies on a grid, each a frame behind the last |
+| Pixel Field | Pixel Nine's nearest-neighbour look, twenty-five copies scattered |
+
+The seven from the Preset control also set the Preset control, so the two always agree. Like it,
+none of them touches the sheet (the file, Sheet From, Columns, Rows, Start Frame, Frame Count),
+Position, the flips, Seed, Sync, Phase or Mix, and on Flipbook Over they leave Arena's Opacity alone
+too.
+
+They're ordinary Resolume presets. Flipbook only replaces one it wrote and you haven't changed:
+edit one and yours stays, and delete one and it stays gone. Delete the whole folder to get them all
+back. Set `STOATWORKS_ARENA_PRESETS=off` in the environment to stop it writing anything.
+
 ---
 
 ## If it looks wrong
@@ -154,6 +184,12 @@ bottom, and Frame Count of 0 means "to the end".
 
 **Copies all show the same frame.** Stagger is 0. That's the control that turns a field into a
 chase.
+
+**Soft edges look dark and thin, or a half-transparent background looks too faint.** Fixed in
+v1.0.11. Arena reads a generator's pixels as straight colour and Flipbook handed it premultiplied
+ones, so the alpha was applied twice: a 50% Background Alpha came out a quarter. Flipbook Over had
+the same fault with **Sheet From: Input Clip**, where it also kept the Colour and Luma keys off the
+clip's soft edges. Sprites from a file over the incoming clip were always right.
 
 ---
 

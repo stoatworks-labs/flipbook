@@ -1,0 +1,13 @@
+{
+  "both": [
+    { "name": "Silhouette", "base": "As Exported",
+      "params": { "Tint": 0.0, "Tint_Green": 0.0, "Tint_Blue": 0.0 } },
+    { "name": "Green Screen", "base": "As Exported",
+      "params": { "Key": "Colour", "Key Colour": 0.0, "Key Colour_Green": 0.7, "Key Colour_Blue": 0.25,
+                  "Tolerance": 0.6, "Softness": 0.4 } },
+    { "name": "Wallpaper", "base": "As Exported",
+      "params": { "Copies": 30, "Arrange": "Grid", "Scale": 0.28, "Spread": 0.75, "Stagger": 0.1 } },
+    { "name": "Pixel Field", "base": "Pixel Nine",
+      "params": { "Copies": 25, "Arrange": "Scatter", "Scale": 0.22, "Spread": 0.6, "Stagger": 0.2 } }
+  ]
+}

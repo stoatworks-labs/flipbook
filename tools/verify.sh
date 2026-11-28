@@ -166,11 +166,30 @@ check "$BUILD/fbtest" --seam
 step "the four key modes"
 check "$BUILD/fbtest" --key
 
+step "alpha: straight from the source, the clip as sheet unpremultiplied"
+# Resolume reads a source's pixels as straight alpha and hands an effect
+# premultiplied ones. --alpha-negative turns the fix off and must find it wrong.
+check "$BUILD/fbtest" --alpha
+check "$BUILD/fbtest" --alpha-negative
+
 step "every factory preset frames itself"
 check "$BUILD/fbtest" --presets
 
 step "no dead controls"
 check python3 tools/sweep.py --build "$BUILD"
+
+step "Arena presets"
+# presets/arena.json is generated from source/Presets.h, and the XML CMake
+# compiles in is built from it by stoatworks-backend/resolume-presets. Both
+# must be current. The kit lives outside this repo, so a machine without the
+# backend checkout skips that half.
+check python3 tools/arena_presets_table.py --check
+KIT="${ARENA_PRESETS_KIT:-$HOME/Projects/infrastructure/stoatworks-backend/resolume-presets/arena_presets.py}"
+if [ -f "$KIT" ]; then
+	check python3 "$KIT" build . --check
+else
+	echo "   skipped the XML: no preset kit at $KIT (set ARENA_PRESETS_KIT)"
+fi
 
 # ---------------------------------------------------------------------------
 # Registration.
@@ -185,11 +204,14 @@ check python3 tools/sweep.py --build "$BUILD"
 # library, which registers BOTH plugins into BOTH bundles.
 # ---------------------------------------------------------------------------
 step "each bundle contains exactly its own plugin"
-for pair in "Flipbook:FB01:FB02" "Flipbook Over:FB02:FB01"; do
-	name="${pair%%:*}"
-	rest="${pair#*:}"
-	want="${rest%%:*}"
-	unwanted="${rest#*:}"
+# Each registration is told by its description's first line, a literal only
+# that translation unit carries. Not by the plugin ids: since 1.0.11 both
+# bundles also carry "FB01" as the Arena-preset ledger key
+# (arena_presets_embed in CMakeLists.txt), so an id no longer proves which
+# registration was linked in.
+for entry in "Flipbook|FB01|Sprite sheet player: a page of stills|Sprite sheet over the clip" \
+             "Flipbook Over|FB02|Sprite sheet over the clip|Sprite sheet player: a page of stills"; do
+	IFS='|' read -r name want marker unwanted <<<"$entry"
 
 	binary="$BUILD/$name.bundle/Contents/MacOS/$name"
 	if [ ! -f "$binary" ]; then
@@ -215,17 +237,14 @@ for pair in "Flipbook:FB01:FB02" "Flipbook Over:FB02:FB01"; do
 		continue
 	fi
 
-	# The plugin id is a four-character literal in the registration, so it is in
-	# the binary's strings if and only if that translation unit survived.
-	if ! grep -qx "$want" <<<"$literals"; then
-		printf '\033[31mFAILED: %s does not carry its own id %s\033[0m\n' "$name" "$want"
+	if ! grep -qx "$want" <<<"$literals" || ! grep -qF "$marker" <<<"$literals"; then
+		printf '\033[31mFAILED: %s does not carry its own registration (%s)\033[0m\n' "$name" "$want"
 		failures=$((failures + 1))
-	elif grep -qx "$unwanted" <<<"$literals"; then
-		printf '\033[31mFAILED: %s also carries %s -- both registrations linked in\033[0m\n' \
-			"$name" "$unwanted"
+	elif grep -qF "$unwanted" <<<"$literals"; then
+		printf '\033[31mFAILED: %s also carries the other registration -- both linked in\033[0m\n' "$name"
 		failures=$((failures + 1))
 	else
-		printf 'ok   %s carries %s and not %s\n' "$name" "$want" "$unwanted"
+		printf 'ok   %s carries its own registration and not the other\n' "$name"
 	fi
 done
 

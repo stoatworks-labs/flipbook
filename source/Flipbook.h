@@ -59,6 +59,9 @@ struct ActiveSheet
 	/// True when the texture's v runs bottom-up, which is how the host hands
 	/// over a clip and is never how our own upload comes out. See Shaders.h.
 	bool flipV = false;
+	/// True for the incoming clip, which the host hands over premultiplied;
+	/// false for a decoded file, which is straight.
+	bool premultiplied = false;
 
 	bool Valid() const { return texture != 0 && width > 0 && height > 0; }
 };
@@ -114,6 +117,14 @@ public:
 	/// wants frame 3.25 exactly, not "whatever 3.25 of some unit turns out to
 	/// mean".
 	void SetSecondsForTest( double seconds );
+
+	/// The alpha handling from 1.0.11: the source hands Resolume straight alpha
+	/// (see `kResolveFragmentShader`), and the effect takes the premultiply out
+	/// of the incoming clip when the clip is the sheet. Off is 1.0.x, both
+	/// wrong, which is what `fbtest --alpha-negative` renders to prove
+	/// `--alpha` can fail.
+	void SetAlphaFixForTest( bool fixed ) { alphaFix = fixed; }
+	bool StraightOutput() const { return !overInput && alphaFix; }
 
 	/// The ParamIds a preset drives, in presets::Param order, so `--hosts` can
 	/// play a host pushing them back without a second copy of the binding.
@@ -180,6 +191,19 @@ private:
 
 	ffglex::FFGLShader backgroundShader;
 	ffglex::FFGLShader spriteShader;
+	ffglex::FFGLShader resolveShader; ///< the source only
+
+	/// The source composites into this and resolves it into the host's
+	/// framebuffer with the alpha divided out. Half float, so the division
+	/// doesn't amplify 8-bit rounding in the faint edges. Written by hand
+	/// rather than with ffglex::FFGLFBO, whose Initialise clears the texture
+	/// binding instead of restoring it.
+	GLuint compositeFBO     = 0;
+	GLuint compositeTexture = 0;
+	int compositeWidth      = 0;
+	int compositeHeight     = 0;
+	bool alphaFix           = true;
+	bool EnsureComposite( int width, int height );
 
 	/// Core profile will not draw without a vertex array object bound, even for
 	/// an attributeless draw that reads nothing from it.

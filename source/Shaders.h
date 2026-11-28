@@ -72,6 +72,11 @@ extern const char* const kBackgroundFragmentShader;
 extern const char* const kSpriteVertexShader;
 extern const char* const kSpriteFragmentShader;
 
+/// Resolve pass, the source only: the composite with the alpha divided out,
+/// because Resolume reads a source's pixels as straight alpha. Uses the
+/// background vertex shader.
+extern const char* const kResolveFragmentShader;
+
 /// Prepended after the `#version` line to build the effect variant of either
 /// pass. A define rather than a second copy of the shader, so the two builds
 /// cannot drift.

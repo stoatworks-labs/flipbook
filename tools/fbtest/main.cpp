@@ -346,14 +346,38 @@ void releaseTarget( Target& target )
 	target = Target();
 }
 
-/// Straight out of GL, **bottom row first**. Every sampler below takes frame
-/// coordinates with y down and flips here, in one place.
-std::vector< unsigned char > readBytes( const Target& target )
+/// Whether the last `render` handed back straight alpha, which the source
+/// does from 1.0.11 because that is what Resolume reads from a source.
+bool gLastRenderStraight = false;
+
+/// Exactly what the plugin wrote, **bottom row first**.
+std::vector< unsigned char > readRawBytes( const Target& target )
 {
 	std::vector< unsigned char > pixels( static_cast< size_t >( target.width ) * target.height * 4 );
 	glBindFramebuffer( GL_FRAMEBUFFER, target.fbo );
 	glPixelStorei( GL_PACK_ALIGNMENT, 1 );
 	glReadPixels( 0, 0, target.width, target.height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data() );
+	return pixels;
+}
+
+/// The frame **premultiplied**, bottom row first, whichever way the plugin
+/// wrote it. Every check below was written against premultiplied output and
+/// `samplePixel` divides the alpha out, so a straight frame is multiplied back
+/// here, in one place, rather than every check learning two formats. `--alpha`
+/// reads `readRawBytes`, because the format is what it checks. Every sampler
+/// below takes frame coordinates with y down and flips here, in one place.
+std::vector< unsigned char > readBytes( const Target& target )
+{
+	std::vector< unsigned char > pixels = readRawBytes( target );
+	if( gLastRenderStraight )
+	{
+		for( size_t i = 0; i < pixels.size(); i += 4 )
+		{
+			const int a = pixels[ i + 3 ];
+			for( size_t c = 0; c < 3; ++c )
+				pixels[ i + c ] = static_cast< unsigned char >( ( pixels[ i + c ] * a + 127 ) / 255 );
+		}
+	}
 	return pixels;
 }
 
@@ -436,6 +460,7 @@ bool render( FlipbookPlugin& plugin, const Target& target, double seconds, GLuin
 	// process render at several sizes without tearing the GL resources down --
 	// which is safe because FlipbookPlugin::InitGL is idempotent.
 	plugin.InitGL( &viewport );
+	gLastRenderStraight = plugin.StraightOutput();
 	return plugin.ProcessOpenGL( &process ) == FF_SUCCESS;
 }
 
@@ -1171,6 +1196,176 @@ int checkKey( const std::string& sheetPath )
 }
 
 //---------------------------------------------------------------------------
+// --alpha, --alpha-negative
+//
+// Resolume reads a SOURCE's pixels as straight alpha and hands an EFFECT
+// premultiplied ones (both measured in Arena 7.29). Up to 1.0.10 the source
+// wrote premultiplied, so in Arena anything partly transparent was dimmed by
+// its own alpha a second time; and the effect read the incoming clip as
+// straight when the clip was the sheet, which did the same to the clip and
+// made a colour key miss every soft edge. `--alpha-negative` renders with the
+// fix off and must fail, which is what proves the checks can.
+//---------------------------------------------------------------------------
+int checkAlpha( const std::string& sheetPath, bool negative )
+{
+	Target target = makeTarget( 200, 200 );
+
+	struct Px
+	{
+		int r = -1, g = -1, b = -1, a = -1;
+	};
+
+	auto centre = [ & ]() -> Px {
+		const std::vector< unsigned char > pixels = readRawBytes( target );
+		const unsigned char* p = pixels.data() + ( static_cast< size_t >( target.height / 2 ) * target.width
+		                                           + target.width / 2 ) * 4;
+		return { p[ 0 ], p[ 1 ], p[ 2 ], p[ 3 ] };
+	};
+
+	auto setupSource = [ & ]( FlipbookPlugin& plugin, int cell, float opacity, float backR, float backAlpha ) {
+		plugin.SetAlphaFixForTest( !negative );
+		useSheet( plugin, sheetPath, kTestColumns, kTestRows );
+		plugin.SetFloatParameter( PT_FIT, static_cast< float >( Fit::Stretch ) );
+		plugin.SetFloatParameter( PT_START, static_cast< float >( cell ) );
+		plugin.SetFloatParameter( PT_LENGTH, 1.0f );
+		plugin.SetFloatParameter( PT_KEY, static_cast< float >( KeyMode::Alpha ) );
+		plugin.SetFloatParameter( PT_OPACITY, opacity );
+		plugin.SetFloatParameter( PT_BACK_R, backR );
+		plugin.SetFloatParameter( PT_BACK_G, backR );
+		plugin.SetFloatParameter( PT_BACK_B, backR );
+		plugin.SetFloatParameter( PT_BACK_OPACITY, backAlpha );
+	};
+
+	auto source = [ & ]( int cell, float opacity, float backAlpha ) -> Px {
+		FlipbookPlugin plugin( false );
+		setupSource( plugin, cell, opacity, 1.0f, backAlpha );
+		return render( plugin, target, 0.0 ) ? centre() : Px();
+	};
+
+	// The clip as the sheet: one flat colour at half alpha, PREMULTIPLIED, as
+	// the host hands it over. An opaque black background hides the clip itself,
+	// so the centre pixel is the sprite over black and nothing else.
+	const Rgb soft = TestColour( 6 );
+	auto effect = [ & ]( KeyMode mode, float tolerance ) -> Px {
+		std::vector< unsigned char > clip( static_cast< size_t >( target.width ) * target.height * 4 );
+		for( size_t i = 0; i < clip.size(); i += 4 )
+		{
+			clip[ i + 0 ] = static_cast< unsigned char >( std::lround( soft.r * 0.5f * 255.0f ) );
+			clip[ i + 1 ] = static_cast< unsigned char >( std::lround( soft.g * 0.5f * 255.0f ) );
+			clip[ i + 2 ] = static_cast< unsigned char >( std::lround( soft.b * 0.5f * 255.0f ) );
+			clip[ i + 3 ] = 128;
+		}
+		GLuint texture = 0;
+		glGenTextures( 1, &texture );
+		glBindTexture( GL_TEXTURE_2D, texture );
+		glTexImage2D( GL_TEXTURE_2D, 0, GL_RGBA8, target.width, target.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, clip.data() );
+		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
+		glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
+		glBindTexture( GL_TEXTURE_2D, 0 );
+
+		FlipbookPlugin plugin( true );
+		plugin.SetAlphaFixForTest( !negative );
+		plugin.SetFloatParameter( PT_SHEET_SOURCE, static_cast< float >( SheetSource::Input ) );
+		plugin.SetFloatParameter( PT_COLUMNS, 1.0f );
+		plugin.SetFloatParameter( PT_ROWS, 1.0f );
+		plugin.SetFloatParameter( PT_FIT, static_cast< float >( Fit::Stretch ) );
+		plugin.SetFloatParameter( PT_START, 0.0f );
+		plugin.SetFloatParameter( PT_LENGTH, 1.0f );
+		plugin.SetFloatParameter( PT_KEY, static_cast< float >( mode ) );
+		plugin.SetFloatParameter( PT_KEY_R, soft.r );
+		plugin.SetFloatParameter( PT_KEY_G, soft.g );
+		plugin.SetFloatParameter( PT_KEY_B, soft.b );
+		plugin.SetFloatParameter( PT_KEY_TOLERANCE, tolerance );
+		plugin.SetFloatParameter( PT_KEY_SOFTNESS, 0.0f );
+		plugin.SetFloatParameter( PT_BACK_R, 0.0f );
+		plugin.SetFloatParameter( PT_BACK_G, 0.0f );
+		plugin.SetFloatParameter( PT_BACK_B, 0.0f );
+		plugin.SetFloatParameter( PT_BACK_OPACITY, 1.0f );
+
+		const Px px = render( plugin, target, 0.0, texture ) ? centre() : Px();
+		glDeleteTextures( 1, &texture );
+		return px;
+	};
+
+	auto halfAlpha = []( const Px& p ) { return p.a >= 126 && p.a <= 129; };
+
+	struct Check
+	{
+		const char* what;
+		Px got;
+		bool ok;
+	};
+	std::vector< Check > checks;
+	auto add = [ & ]( const char* what, const Px& got, bool ok ) { checks.push_back( { what, got, ok && got.a >= 0 } ); };
+
+	// Cell 0 is red at half alpha in the file.
+	const Px halfCell = source( 0, 1.0f, 0.0f );
+	add( "source: a half-alpha cell stays red", halfCell, halfCell.r >= 250 && halfAlpha( halfCell ) );
+
+	// Cell 6 is opaque (0.2, 1, 0).
+	const Px faded = source( 6, 0.5f, 0.0f );
+	add( "source: Opacity 50% keeps the colour", faded, faded.g >= 250 && std::abs( faded.r - 51 ) <= 3 && halfAlpha( faded ) );
+
+	const Px veil = source( 6, 0.0f, 0.5f );
+	add( "source: Background Alpha 50% stays white", veil,
+	     veil.r >= 250 && veil.g >= 250 && veil.b >= 250 && halfAlpha( veil ) );
+
+	// An opaque frame is the same picture either way, byte for byte.
+	{
+		std::vector< unsigned char > frames[ 2 ];
+		for( int fixed = 0; fixed < 2; ++fixed )
+		{
+			FlipbookPlugin plugin( false );
+			setupSource( plugin, 6, 1.0f, 0.0f, 1.0f );
+			plugin.SetAlphaFixForTest( fixed == 1 );
+			if( render( plugin, target, 0.0 ) )
+				frames[ fixed ] = readRawBytes( target );
+		}
+		const bool same = !frames[ 0 ].empty() && frames[ 0 ] == frames[ 1 ];
+		add( "source: an opaque frame is byte-identical", centre(), same );
+	}
+
+	// Premultiplied (0.1, 0.5, 0) at half alpha, over opaque black, is
+	// g = 128 once; read as straight it was multiplied again, to 64.
+	const Px clipSheet = effect( KeyMode::Alpha, 0.0f );
+	add( "effect: the clip as sheet keeps its alpha once", clipSheet,
+	     std::abs( clipSheet.g - 128 ) <= 3 && clipSheet.a == 255 );
+
+	// Keyed on its own straight colour it goes; read as straight it was
+	// (0.1, 0.5, 0), 0.51 away from the swatch, and survived the key.
+	const Px keyed = effect( KeyMode::Colour, 0.55f );
+	add( "effect: Colour keys a half-alpha colour", keyed, keyed.g <= 3 && keyed.a == 255 );
+
+	int failures = 0;
+	for( const Check& check : checks )
+	{
+		if( check.ok )
+			std::printf( "  %-46s rgba %3d %3d %3d %3d\n", check.what, check.got.r, check.got.g, check.got.b, check.got.a );
+		else
+		{
+			std::fprintf( stderr, "  %-46s rgba %3d %3d %3d %3d  FAIL\n", check.what, check.got.r, check.got.g, check.got.b,
+			              check.got.a );
+			++failures;
+		}
+	}
+
+	releaseTarget( target );
+	gLastRenderStraight = false;
+
+	if( negative )
+	{
+		// Every check but the opaque one should fail with the fix off.
+		const bool proved = failures >= 5;
+		std::printf( proved ? "alpha-negative: ok (%d of %zu fail with the fix off)\n"
+		                    : "alpha-negative: %d of %zu failed with the fix off, expected 5 FAILED\n",
+		             failures, checks.size() );
+		return proved ? 0 : 1;
+	}
+	std::printf( failures == 0 ? "alpha: ok\n" : "alpha: %d FAILED\n", failures );
+	return failures;
+}
+
+//---------------------------------------------------------------------------
 // --presets
 //---------------------------------------------------------------------------
 //
@@ -1540,6 +1735,8 @@ void usage()
 		"  --key               the four key modes on known colours\n"
 		"  --presets           every factory preset frames itself on the raster\n"
 		"  --hosts             a chosen preset survives every host behaviour\n"
+		"  --alpha             straight alpha from the source, the clip as sheet unpremultiplied\n"
+		"  --alpha-negative    the same with the fix off: must find it wrong\n"
 		"  --all               every check above\n"
 		"\n"
 		"  --file PATH         the sheet to use (default: a temporary synthetic one)\n"
@@ -1583,6 +1780,8 @@ int main( int argc, char** argv )
 	bool doPresets = false;
 	bool doRate    = false;
 	bool doHosts   = false;
+	bool doAlpha   = false;
+	bool doAlphaNegative = false;
 
 	for( int i = 1; i < argc; ++i )
 	{
@@ -1611,7 +1810,9 @@ int main( int argc, char** argv )
 		else if( arg == "--key" ) doKey = true;
 		else if( arg == "--presets" ) doPresets = true;
 		else if( arg == "--hosts" ) doHosts = true;
-		else if( arg == "--all" ) doFrames = doCopies = doAspect = doSeam = doKey = doPresets = doRate = doHosts = true;
+		else if( arg == "--alpha" ) doAlpha = true;
+		else if( arg == "--alpha-negative" ) doAlphaNegative = true;
+		else if( arg == "--all" ) doFrames = doCopies = doAspect = doSeam = doKey = doPresets = doRate = doHosts = doAlpha = true;
 		else if( arg == "--size" )
 		{
 			const std::string value = next();
@@ -1644,7 +1845,7 @@ int main( int argc, char** argv )
 		return describeSheet( describePath, columns, rows );
 
 	const bool anything = doList || doFrames || doCopies || doAspect || doSeam || doKey || doPresets || doRate
-	                      || doHosts || !outPath.empty() || !sequenceDir.empty();
+	                      || doHosts || doAlpha || doAlphaNegative || !outPath.empty() || !sequenceDir.empty();
 	if( !anything )
 	{
 		usage();
@@ -1660,8 +1861,8 @@ int main( int argc, char** argv )
 			gpuFreeFailures += checkRate();
 		if( doHosts )
 			gpuFreeFailures += checkHosts();
-		if( !doList && !doFrames && !doCopies && !doAspect && !doSeam && !doKey && !doPresets
-		    && outPath.empty() && sequenceDir.empty() )
+		if( !doList && !doFrames && !doCopies && !doAspect && !doSeam && !doKey && !doPresets && !doAlpha
+		    && !doAlphaNegative && outPath.empty() && sequenceDir.empty() )
 			return gpuFreeFailures == 0 ? 0 : 1;
 		if( gpuFreeFailures != 0 )
 			return 1;
@@ -1681,7 +1882,7 @@ int main( int argc, char** argv )
 	// through LoadSheet and stb_image exactly as a real sheet does, so a decode
 	// bug fails a test rather than being bypassed by the harness.
 	std::string testSheet = sheetPath;
-	if( testSheet.empty() && ( doFrames || doCopies || doAspect || doSeam || doKey || doPresets ) )
+	if( testSheet.empty() && ( doFrames || doCopies || doAspect || doSeam || doKey || doPresets || doAlpha || doAlphaNegative ) )
 	{
 		testSheet = "/tmp/fbtest-sheet.png";
 		if( makeSheet( testSheet, false ) != 0 )
@@ -1717,6 +1918,10 @@ int main( int argc, char** argv )
 		failures += checkKey( testSheet );
 	if( doPresets )
 		failures += checkPresets( testSheet );
+	if( doAlpha )
+		failures += checkAlpha( testSheet, false );
+	if( doAlphaNegative )
+		failures += checkAlpha( testSheet, true );
 
 	if( !outPath.empty() )
 	{
