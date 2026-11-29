@@ -35,16 +35,16 @@ plugin's own playback and placement in WebGL2, and nothing is uploaded.
 
 ## Download
 
-**[v1.0.10](https://github.com/stoatworks-labs/flipbook/releases/tag/v1.0.10)** — prebuilt for macOS, Windows and Linux. Pick your platform:
+**[v1.0.11](https://github.com/stoatworks-labs/flipbook/releases/tag/v1.0.11)** — prebuilt for macOS, Windows and Linux. Pick your platform:
 
 <details>
 <summary><b>macOS</b> — Universal (Apple Silicon + Intel)</summary>
 
 | Build | Download | Size |
 | --- | --- | --- |
-| Universal (Apple Silicon + Intel) · .dmg disk image | [`flipbook-1.0.10-macos-universal.dmg`](https://github.com/stoatworks-labs/flipbook/releases/download/v1.0.10/flipbook-1.0.10-macos-universal.dmg) | 730 KB |
-| Universal (Apple Silicon + Intel) · .zip archive | [`flipbook-macos-universal.zip`](https://github.com/stoatworks-labs/flipbook/releases/latest/download/flipbook-macos-universal.zip) | 663 KB |
-| Universal (Apple Silicon + Intel) · .zip archive (OpenFX — Resolve, Vegas, Nuke) | [`flipbook-ofx-macos-universal.zip`](https://github.com/stoatworks-labs/flipbook/releases/latest/download/flipbook-ofx-macos-universal.zip) | 376 KB |
+| Universal (Apple Silicon + Intel) · .dmg disk image | [`flipbook-1.0.11-macos-universal.dmg`](https://github.com/stoatworks-labs/flipbook/releases/download/v1.0.11/flipbook-1.0.11-macos-universal.dmg) | 827 KB |
+| Universal (Apple Silicon + Intel) · .zip archive | [`flipbook-macos-universal.zip`](https://github.com/stoatworks-labs/flipbook/releases/latest/download/flipbook-macos-universal.zip) | 745 KB |
+| Universal (Apple Silicon + Intel) · .zip archive (OpenFX — Resolve, Vegas, Nuke) | [`flipbook-ofx-macos-universal.zip`](https://github.com/stoatworks-labs/flipbook/releases/latest/download/flipbook-ofx-macos-universal.zip) | 369 KB |
 
 </details>
 
@@ -53,8 +53,8 @@ plugin's own playback and placement in WebGL2, and nothing is uploaded.
 
 | Build | Download | Size |
 | --- | --- | --- |
-| x64 · .exe installer | [`flipbook-1.0.10-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/flipbook/releases/download/v1.0.10/flipbook-1.0.10-windows-x86_64-setup.exe) | 320 KB |
-| x64 · .zip archive | [`flipbook-windows-x86_64.zip`](https://github.com/stoatworks-labs/flipbook/releases/latest/download/flipbook-windows-x86_64.zip) | 373 KB |
+| x64 · .exe installer | [`flipbook-1.0.11-windows-x86_64-setup.exe`](https://github.com/stoatworks-labs/flipbook/releases/download/v1.0.11/flipbook-1.0.11-windows-x86_64-setup.exe) | 370 KB |
+| x64 · .zip archive | [`flipbook-windows-x86_64.zip`](https://github.com/stoatworks-labs/flipbook/releases/latest/download/flipbook-windows-x86_64.zip) | 432 KB |
 | x64 · .zip archive (OpenFX — Resolve, Vegas, Nuke) | [`flipbook-ofx-windows-x86_64.zip`](https://github.com/stoatworks-labs/flipbook/releases/latest/download/flipbook-ofx-windows-x86_64.zip) | 117 KB |
 
 </details>
